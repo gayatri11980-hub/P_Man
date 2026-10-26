@@ -59,12 +59,12 @@ function Floor() {
 function GameWorld({ phase, setPhase, setScore, setLives, input }: {
   phase: Phase; setPhase: (p: Phase) => void; setScore: (f: (s: number) => number) => void; setLives: (f: (l: number) => number) => void; input: React.MutableRefObject<Dir | null>;
 }) {
-  const start = useMemo(() => findChars("P")[0], []);
+  const start = useMemo(() => findChars("P")[0]!, []);
   const pellets = useMemo(() => findChars("."), []);
   const powers = useMemo(() => findChars("o"), []);
   const eaten = useRef<Set<string>>(new Set());
   const player = useRef({ x: start[0], y: start[1], dir: [0, 0] as Dir, next: [-1, 0] as Dir, px: start[0], py: start[1], t: 0 });
-  const ghostsInit = () => findChars("G").map(([x, y], i) => ({ x, y, dir: [0, -1] as Dir, color: GHOST_COLORS[i % 4], home: [x, y] as [number, number], release: i * 2.5 }));
+  const ghostsInit = () => findChars("G").map(([x, y], i) => ({ x, y, dir: [0, -1] as Dir, color: GHOST_COLORS[i % 4]!, home: [x, y] as [number, number], release: i * 2.5 }));
   const ghosts = useRef<(Ghost & { px: number; py: number; t: number })[]>(ghostsInit().map((g) => ({ ...g, px: g.x, py: g.y, t: 0 })));
   const fright = useRef(0);
   const time = useRef(0);
@@ -115,7 +115,7 @@ function GameWorld({ phase, setPhase, setScore, setLives, input }: {
         if (!isWall(p.x + p.next[0], p.y + p.next[1])) p.dir = p.next;
         const k = `${p.x},${p.y}`;
         if (!eaten.current.has(k)) {
-          const ch = MAZE[p.y][p.x];
+          const ch = MAZE[p.y]![p.x];
           if (ch === ".") { eaten.current.add(k); setScore((s) => s + 10); const i = pellets.findIndex(([a, b]) => a === p.x && b === p.y); const m = pelletMesh.current; if (m && i >= 0) { const d = new THREE.Object3D(); d.scale.setScalar(0); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.instanceMatrix.needsUpdate = true; } }
           if (ch === "o") { eaten.current.add(k); setScore((s) => s + 50); fright.current = FRIGHT_TIME; ghosts.current.forEach((g) => (g.dir = [-g.dir[0], -g.dir[1]] as Dir)); }
           if (eaten.current.size >= pellets.length + powers.length) setPhase("won");
@@ -132,7 +132,7 @@ function GameWorld({ phase, setPhase, setScore, setLives, input }: {
           const choices = opts.length ? opts : DIRS.filter((d) => !isWall(g.x + d[0], g.y + d[1]));
           const dist = (d: Dir) => Math.hypot(g.x + d[0] - p.x, g.y + d[1] - p.y);
           choices.sort((a, b) => (fright.current > 0 ? dist(b) - dist(a) : dist(a) - dist(b)));
-          g.dir = Math.random() < 0.2 ? choices[Math.floor(Math.random() * choices.length)] : choices[0];
+          g.dir = Math.random() < 0.2 ? choices[Math.floor(Math.random() * choices.length)]! : choices[0]!;
         });
         const gx = g.px + (g.x - g.px) * g.t, gy = g.py + (g.y - g.py) * g.t;
         const pxp = p.px + (p.x - p.px) * p.t, pyp = p.py + (p.y - p.py) * p.t;
@@ -162,7 +162,7 @@ function GameWorld({ phase, setPhase, setScore, setLives, input }: {
       mat.color.set(fright.current > 0 ? (blink ? "#f5f5f5" : "#2a3fd6") : g.color);
     });
     powerRefs.current.forEach((m, i) => {
-      if (!m) return; const [x, y] = powers[i];
+      if (!m) return; const [x, y] = powers[i]!;
       m.visible = !eaten.current.has(`${x},${y}`);
       m.scale.setScalar(1 + Math.sin(tAll * 5) * 0.15);
     });
@@ -237,10 +237,10 @@ export function Game() {
     const map: Record<string, Dir> = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1] };
     const onKey = (e: KeyboardEvent) => { const d = map[e.key]; if (d) { input.current = d; e.preventDefault(); } };
     let sx = 0, sy = 0;
-    const ts = (e: TouchEvent) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; };
+    const ts = (e: TouchEvent) => { sx = e.touches[0]!.clientX; sy = e.touches[0]!.clientY; };
     const tm = (e: TouchEvent) => {
-      const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (Math.hypot(dx, dy) > 24) { input.current = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
+      const dx = e.touches[0]!.clientX - sx, dy = e.touches[0]!.clientY - sy;
+      if (Math.hypot(dx, dy) > 24) { input.current = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; sx = e.touches[0]!.clientX; sy = e.touches[0]!.clientY; }
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("touchstart", ts, { passive: true });
