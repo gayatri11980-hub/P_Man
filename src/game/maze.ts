@@ -23,7 +23,7 @@ export const MAZE = [
   "###################",
 ];
 export const ROWS = MAZE.length;
-export const COLS = MAZE[0].length;
+export const COLS = MAZE[0]!.length;
 export const isWall = (x: number, y: number) => {
   if (y < 0 || y >= ROWS) return true;
   const cx = ((x % COLS) + COLS) % COLS;
