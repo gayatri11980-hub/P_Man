@@ -2,16 +2,19 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Lightformer, RoundedBox, ContactShadows } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { useServerFn } from "@tanstack/react-start";
+import { askCoach } from "./coach.functions";
 import { MAZE, ROWS, COLS, isWall, toWorld } from "./maze";
 
 type Dir = [number, number];
 const DIRS: Dir[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const PLAYER_SPEED = 5.2;
-const GHOST_SPEED = 4.2;
+export const DIFFICULTY = { easy: 3.0, normal: 4.2, hard: 5.4 } as const;
+export type Difficulty = keyof typeof DIFFICULTY;
 const FRIGHT_TIME = 7;
 const GHOST_COLORS = ["#e8433a", "#f59ac0", "#3fc3d6", "#f2a03b"];
 
-type Phase = "ready" | "playing" | "over" | "won";
+type Phase = "ready" | "playing" | "paused" | "over" | "won";
 interface Ghost { x: number; y: number; dir: Dir; color: string; home: [number, number]; release: number }
 
 function findChars(c: string) {
@@ -56,7 +59,8 @@ function Floor() {
   );
 }
 
-function GameWorld({ phase, setPhase, setScore, setLives, input }: {
+function GameWorld({ phase, setPhase, setScore, setLives, input, ghostSpeed, boardRef }: {
+  ghostSpeed: number; boardRef: React.MutableRefObject<(() => { board: string; frightened: boolean }) | null>;
   phase: Phase; setPhase: (p: Phase) => void; setScore: (f: (s: number) => number) => void; setLives: (f: (l: number) => number) => void; input: React.MutableRefObject<Dir | null>;
 }) {
   const start = useMemo(() => findChars("P")[0]!, []);
@@ -75,6 +79,13 @@ function GameWorld({ phase, setPhase, setScore, setLives, input }: {
   const pelletMesh = useRef<THREE.InstancedMesh>(null);
   const powerRefs = useRef<(THREE.Mesh | null)[]>([]);
 
+  boardRef.current = () => {
+    const fr = fright.current > 0;
+    const rows = MAZE.map((row, y) => [...row].map((ch, x): string => (ch === "." || ch === "o") && !eaten.current.has(`${x},${y}`) ? ch : ch === "#" ? "#" : " "));
+    ghosts.current.forEach((g) => { const r = rows[g.y]; if (r) r[g.x] = fr ? "g" : "G"; });
+    const pr = rows[player.current.y]; if (pr) pr[player.current.x] = "P";
+    return { board: rows.map((r) => r.join("")).join("\n"), frightened: fr };
+  };
   const resetPositions = () => {
     Object.assign(player.current, { x: start[0], y: start[1], px: start[0], py: start[1], t: 0, dir: [0, 0], next: [-1, 0] });
     ghosts.current = ghostsInit().map((g) => ({ ...g, px: g.x, py: g.y, t: 0 }));
@@ -126,7 +137,7 @@ function GameWorld({ phase, setPhase, setScore, setLives, input }: {
 
       ghosts.current.forEach((g) => {
         if (time.current < g.release) return;
-        const sp = fright.current > 0 ? GHOST_SPEED * 0.55 : GHOST_SPEED;
+        const sp = fright.current > 0 ? ghostSpeed * 0.55 : ghostSpeed;
         step(g, sp, dt, () => {
           const opts = DIRS.filter((d) => !isWall(g.x + d[0], g.y + d[1]) && !(d[0] === -g.dir[0] && d[1] === -g.dir[1] && (g.dir[0] || g.dir[1])));
           const choices = opts.length ? opts : DIRS.filter((d) => !isWall(g.x + d[0], g.y + d[1]));
@@ -227,11 +238,27 @@ export function Game() {
   const [lives, setLives] = useState(3);
   const [best, setBest] = useState(0);
   const input = useRef<Dir | null>(null);
+  const [difficulty, setDifficulty] = useState<Difficulty>("normal");
+  const boardRef = useRef<(() => { board: string; frightened: boolean }) | null>(null);
+  const [coachOpen, setCoachOpen] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [tip, setTip] = useState<string | null>(null);
+  const [coachErr, setCoachErr] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const coach = useServerFn(askCoach);
+  const openCoach = () => { if (phase === "playing") setPhase("paused"); setCoachOpen(true); };
+  const ask = async () => {
+    const snap = boardRef.current?.(); if (!snap) return;
+    setAsking(true); setTip(null); setCoachErr(null);
+    try { const r = await coach({ data: { question, board: snap.board, difficulty, frightened: snap.frightened } }); setTip(r.tip || null); setCoachErr(r.error); }
+    catch { setCoachErr("Coach couldn't answer right now."); }
+    finally { setAsking(false); }
+  };
 
   useEffect(() => { setBest(Number(localStorage.getItem("chomp-best") || 0)); }, []);
   useEffect(() => { if (score > best) { setBest(score); localStorage.setItem("chomp-best", String(score)); } }, [score, best]);
 
-  const start = () => { setScore(0); setLives(3); input.current = null; setPhase("ready"); setTimeout(() => setPhase("playing"), 30); };
+  const start = () => { setCoachOpen(false); setScore(0); setLives(3); input.current = null; setPhase("ready"); setTimeout(() => setPhase("playing"), 30); };
 
   useEffect(() => {
     const map: Record<string, Dir> = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1] };
@@ -242,10 +269,12 @@ export function Game() {
       const dx = e.touches[0]!.clientX - sx, dy = e.touches[0]!.clientY - sy;
       if (Math.hypot(dx, dy) > 24) { input.current = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; sx = e.touches[0]!.clientX; sy = e.touches[0]!.clientY; }
     };
+    const onPause = (e: KeyboardEvent) => { if (e.key === "p" || e.key === "Escape") setPhase((ph) => (ph === "playing" ? "paused" : ph === "paused" ? "playing" : ph)); };
+    window.addEventListener("keydown", onPause);
     window.addEventListener("keydown", onKey);
     window.addEventListener("touchstart", ts, { passive: true });
     window.addEventListener("touchmove", tm, { passive: true });
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("touchstart", ts); window.removeEventListener("touchmove", tm); };
+    return () => { window.removeEventListener("keydown", onPause); window.removeEventListener("keydown", onKey); window.removeEventListener("touchstart", ts); window.removeEventListener("touchmove", tm); };
   }, []);
 
   const press = (d: Dir) => () => { input.current = d; };
@@ -264,7 +293,7 @@ export function Game() {
           <Lightformer intensity={1.5} color="#ffb080" position={[-8, 2, 0]} rotation-y={Math.PI / 2} scale={[20, 2, 1]} />
           <Lightformer intensity={1.5} color="#80c0ff" position={[8, 2, 0]} rotation-y={-Math.PI / 2} scale={[20, 2, 1]} />
         </Environment>
-        <GameWorld phase={phase} setPhase={setPhase} setScore={setScore} setLives={setLives} input={input} />
+        <GameWorld phase={phase} setPhase={setPhase} setScore={setScore} setLives={setLives} input={input} ghostSpeed={DIFFICULTY[difficulty]} boardRef={boardRef} />
         <ContactShadows position={[0, 0.01, 0]} opacity={0.5} scale={30} blur={2} far={2} />
       </Canvas>
 
@@ -274,6 +303,39 @@ export function Game() {
         <div className="hud-chip"><span className="hud-label">Best</span><span className="hud-value">{best}</span></div>
       </div>
 
+      {(phase === "playing" || phase === "paused") && (
+        <div className="pointer-events-none fixed inset-x-0 top-24 z-30 flex justify-center gap-2 md:top-6">
+          <button className="ctrl-btn" onClick={() => setPhase(phase === "playing" ? "paused" : "playing")}>{phase === "playing" ? "Pause" : "Resume"}</button>
+          <button className="ctrl-btn" onClick={start}>Restart</button>
+          <button className="ctrl-btn" onClick={openCoach}>Ask coach</button>
+        </div>
+      )}
+
+      {phase === "paused" && !coachOpen && (
+        <div className="fixed inset-0 z-20 flex items-center justify-center overlay-bg p-6">
+          <div className="text-center">
+            <h1 className="title-text">Paused</h1>
+            <button className="play-btn mt-8" onClick={() => setPhase("playing")}>Resume</button>
+            <p className="mt-6 text-sm text-muted-foreground">Press P or Esc to resume</p>
+          </div>
+        </div>
+      )}
+
+      {coachOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center overlay-bg p-6">
+          <div className="coach-panel w-full max-w-md">
+            <h2 className="text-xl font-extrabold text-gold">AI Coach</h2>
+            <p className="mt-1 text-sm text-muted-foreground">The coach sees your current maze. Tell it what's bugging you.</p>
+            <textarea className="coach-input mt-4" rows={3} maxLength={500} value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => e.stopPropagation()}
+              placeholder="e.g. Red ghost is behind me, which way to the nearest orb?" />
+            <button className="play-btn mt-3 w-full" disabled={asking} onClick={ask}>{asking ? "Thinking…" : "Get a tip"}</button>
+            {tip && <p className="coach-tip mt-4">{tip}</p>}
+            {coachErr && <p className="mt-4 text-sm text-destructive">{coachErr}</p>}
+            <button className="ctrl-btn mt-4 w-full" onClick={() => { setCoachOpen(false); setPhase("playing"); }}>Back to game</button>
+          </div>
+        </div>
+      )}
+
       {phase === "playing" && (
         <div className="fixed bottom-6 right-6 grid grid-cols-3 gap-2 md:hidden">
           <span /><button className="pad-btn" onPointerDown={press([0, -1])}>▲</button><span />
@@ -282,14 +344,19 @@ export function Game() {
         </div>
       )}
 
-      {phase !== "playing" && (
+      {(phase === "ready" || phase === "over" || phase === "won") && (
         <div className="fixed inset-0 z-20 flex items-center justify-center overlay-bg p-6">
           <div className="text-center">
             <h1 className="title-text">{phase === "over" ? "Game Over" : phase === "won" ? "You Win!" : "CHOMP 3D"}</h1>
             <p className="mt-3 text-muted-foreground">
               {phase === "ready" ? "Eat every pellet. Grab a glowing orb to turn the tables on the ghosts." : `Final score: ${score}`}
             </p>
-            <button className="play-btn mt-8" onClick={start}>{phase === "ready" ? "Play" : "Play again"}</button>
+            <div className="mt-6 flex justify-center gap-2">
+              {(Object.keys(DIFFICULTY) as Difficulty[]).map((d) => (
+                <button key={d} className="ctrl-btn capitalize" data-active={difficulty === d} onClick={() => setDifficulty(d)}>{d}</button>
+              ))}
+            </div>
+            <button className="play-btn mt-6" onClick={start}>{phase === "ready" ? "Play" : "Play again"}</button>
             <p className="mt-6 text-sm text-muted-foreground">Arrow keys / WASD · Swipe on phone</p>
           </div>
         </div>
