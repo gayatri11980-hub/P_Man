@@ -81,7 +81,7 @@ function GameWorld({ phase, setPhase, setScore, setLives, input, ghostSpeed, boa
 
   boardRef.current = () => {
     const fr = fright.current > 0;
-    const rows = MAZE.map((row, y) => [...row].map((ch, x) => (ch === "." || ch === "o") && !eaten.current.has(`${x},${y}`) ? ch : ch === "#" ? "#" : " "));
+    const rows = MAZE.map((row, y) => [...row].map((ch, x): string => (ch === "." || ch === "o") && !eaten.current.has(`${x},${y}`) ? ch : ch === "#" ? "#" : " "));
     ghosts.current.forEach((g) => { const r = rows[g.y]; if (r) r[g.x] = fr ? "g" : "G"; });
     const pr = rows[player.current.y]; if (pr) pr[player.current.x] = "P";
     return { board: rows.map((r) => r.join("")).join("\n"), frightened: fr };
@@ -304,7 +304,7 @@ export function Game() {
       </div>
 
       {(phase === "playing" || phase === "paused") && (
-        <div className="fixed left-1/2 top-24 z-30 flex -translate-x-1/2 gap-2 md:top-6">
+        <div className="pointer-events-none fixed inset-x-0 top-24 z-30 flex justify-center gap-2 md:top-6">
           <button className="ctrl-btn" onClick={() => setPhase(phase === "playing" ? "paused" : "playing")}>{phase === "playing" ? "Pause" : "Resume"}</button>
           <button className="ctrl-btn" onClick={start}>Restart</button>
           <button className="ctrl-btn" onClick={openCoach}>Ask coach</button>
