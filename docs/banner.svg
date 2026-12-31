@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="CHOMP 3D Banner">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1020" />
+      <stop offset="50%" stop-color="#141e3c" />
+      <stop offset="100%" stop-color="#0c1226" />
+    </linearGradient>
+    <radialGradient id="glowGold" cx="22%" cy="52%" r="32%">
+      <stop offset="0%" stop-color="#ffcf1f" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#ffcf1f" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowBlue" cx="80%" cy="46%" r="30%">
+      <stop offset="0%" stop-color="#3fc3d6" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#3fc3d6" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="goldText" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffe780" />
+      <stop offset="55%" stop-color="#ffcf1f" />
+      <stop offset="100%" stop-color="#e38d16" />
+    </linearGradient>
+    <linearGradient id="pill" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2c4a7a" />
+      <stop offset="100%" stop-color="#1e355b" />
+    </linearGradient>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background & ambient glow -->
+  <rect width="1200" height="320" rx="22" fill="url(#bg)" />
+  <rect width="1200" height="320" rx="22" fill="url(#glowGold)" />
+  <rect width="1200" height="320" rx="22" fill="url(#glowBlue)" />
+
+  <!-- Subtle maze grid lines -->
+  <g stroke="#2a3b6a" stroke-width="1.5" stroke-opacity="0.32" fill="none">
+    <path d="M40 48 H1160 M40 272 H1160" />
+    <rect x="64" y="64" width="120" height="28" rx="10" fill="url(#pill)" fill-opacity="0.45" />
+    <rect x="980" y="64" width="156" height="28" rx="10" fill="url(#pill)" fill-opacity="0.45" />
+    <rect x="88" y="226" width="168" height="28" rx="10" fill="url(#pill)" fill-opacity="0.45" />
+    <rect x="940" y="226" width="196" height="28" rx="10" fill="url(#pill)" fill-opacity="0.45" />
+  </g>
+
+  <!-- Outer subtle frame -->
+  <rect x="1.5" y="1.5" width="1197" height="317" rx="21" fill="none" stroke="#ffcf1f" stroke-opacity="0.22" stroke-width="2" />
+
+  <!-- Chomp 3D character -->
+  <g transform="translate(215,160)">
+    <ellipse cx="0" cy="70" rx="54" ry="12" fill="#000" fill-opacity="0.45" />
+    <path d="M 0 0 L 55 -30 A 62 62 0 1 0 55 30 Z" fill="url(#goldText)" filter="url(#softGlow)" />
+    <ellipse cx="-14" cy="-28" rx="16" ry="8" fill="#fff7cc" fill-opacity="0.45" transform="rotate(-24 -14 -28)" />
+    <circle cx="8" cy="-28" r="8" fill="#111827" />
+    <circle cx="11" cy="-31" r="2.6" fill="#ffffff" />
+  </g>
+
+  <!-- Pellets and Power Orb -->
+  <g filter="url(#softGlow)">
+    <circle cx="305" cy="160" r="7" fill="#ffe9c4" />
+    <circle cx="342" cy="160" r="7" fill="#ffe9c4" />
+    <circle cx="384" cy="160" r="14" fill="#fff1d6" stroke="#ffb347" stroke-width="4" />
+  </g>
+
+  <!-- Center Title -->
+  <g text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+    <text x="642" y="148" font-size="78" font-weight="900" letter-spacing="-2" fill="url(#goldText)" filter="url(#softGlow)">CHOMP 3D</text>
+    <text x="642" y="188" font-size="21" font-weight="600" letter-spacing="1.6" fill="#cbd5f5">GLOSSY 3D MAZE-CHASE · YOUTUBE PLAYABLES READY</text>
+
+    <!-- Feature pills -->
+    <g transform="translate(425,212)" font-size="13" font-weight="700" fill="#ffe780">
+      <rect x="0" y="0" width="128" height="30" rx="15" fill="#1b264a" stroke="#ffcf1f" stroke-opacity="0.45" />
+      <text x="64" y="20">Playables SDK v1</text>
+
+      <rect x="142" y="0" width="142" height="30" rx="15" fill="#1b264a" stroke="#3fc3d6" stroke-opacity="0.55" />
+      <text x="213" y="20" fill="#8be8f4">Cloud Save &amp; Ads</text>
+
+      <rect x="298" y="0" width="136" height="30" rx="15" fill="#1b264a" stroke="#f59ac0" stroke-opacity="0.55" />
+      <text x="366" y="20" fill="#fbcfe8">9 Languages</text>
+    </g>
+  </g>
+
+  <!-- Mini Ghost cluster on right -->
+  <g transform="translate(970,132)">
+    <g transform="translate(0,0)">
+      <path d="M-24 22 V-4 A24 24 0 0 1 24 -4 V22 L16 14 L8 22 L0 14 L-8 22 L-16 14 Z" fill="#e8433a" />
+      <circle cx="-8" cy="-4" r="6" fill="#fff" />
+      <circle cx="8" cy="-4" r="6" fill="#fff" />
+      <circle cx="-10" cy="-4" r="3" fill="#1b2a8a" />
+      <circle cx="6" cy="-4" r="3" fill="#1b2a8a" />
+    </g>
+    <g transform="translate(58,28) scale(0.86)">
+      <path d="M-24 22 V-4 A24 24 0 0 1 24 -4 V22 L16 14 L8 22 L0 14 L-8 22 L-16 14 Z" fill="#3fc3d6" />
+      <circle cx="-8" cy="-4" r="6" fill="#fff" />
+      <circle cx="8" cy="-4" r="6" fill="#fff" />
+      <circle cx="-10" cy="-4" r="3" fill="#1b2a8a" />
+      <circle cx="6" cy="-4" r="3" fill="#1b2a8a" />
+    </g>
+    <g transform="translate(110,-6) scale(0.8)">
+      <path d="M-24 22 V-4 A24 24 0 0 1 24 -4 V22 L16 14 L8 22 L0 14 L-8 22 L-16 14 Z" fill="#f59ac0" />
+      <circle cx="-8" cy="-4" r="6" fill="#fff" />
+      <circle cx="8" cy="-4" r="6" fill="#fff" />
+      <circle cx="-10" cy="-4" r="3" fill="#1b2a8a" />
+      <circle cx="6" cy="-4" r="3" fill="#1b2a8a" />
+    </g>
+  </g>
+</svg>
